@@ -1,0 +1,21 @@
+from fastapi import FastAPI, Request
+
+
+from app.db.session import engine
+from app.db.base import Base
+from app.modules.auth.routes import auth_router
+
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI()
+app.include_router(auth_router,tags=['Auth'],prefix='/auth')
+
+
+
+
+@app.get("/")
+
+def server_is_running(request: Request):
+    port = request.url.port
+    print()
+    return {"message": f"Server is running on {port}"}

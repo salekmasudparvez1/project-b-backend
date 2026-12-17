@@ -1,0 +1,444 @@
+erDiagram
+    %% ==========================================
+    %% 1. PLATFORM USERS & AUTHENTICATION
+    %% ==========================================
+    users {
+        uuid id PK
+        varchar email UK
+        varchar password_hash
+        varchar full_name
+        varchar phone
+        varchar global_role "PLATFORM_ADMIN | USER"
+        boolean is_active
+        boolean is_email_verified
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at
+    }
+
+    user_sessions {
+        uuid id PK
+        uuid user_id FK
+        varchar refresh_token_hash UK
+        varchar user_agent
+        varchar ip_address
+        timestamptz expires_at
+        boolean is_revoked
+        timestamptz created_at
+    }
+
+    verification_tokens {
+        uuid id PK
+        uuid user_id FK
+        varchar token_hash UK
+        varchar token_type "EMAIL_VERIFY | PASSWORD_RESET"
+        timestamptz expires_at
+        timestamptz used_at
+        timestamptz created_at
+    }
+
+    %% ==========================================
+    %% 2. SAAS PLANS & ENTITLEMENTS
+    %% ==========================================
+    plans {
+        uuid id PK
+        varchar code UK "FREE | PRO | BUSINESS"
+        varchar name
+        text description
+        numeric price_monthly
+        numeric price_yearly
+        boolean is_active
+        boolean is_default
+        timestamptz created_at
+    }
+
+    plan_features {
+        uuid id PK
+        uuid plan_id FK
+        varchar feature_key "MAX_PRODUCTS | MAX_ORDERS_MONTHLY | MAX_STORAGE_MB | CUSTOM_DOMAIN"
+        varchar value_type "INT | BOOL | STRING"
+        varchar feature_value
+    }
+
+    store_subscriptions {
+        uuid id PK
+        uuid store_id FK
+        uuid plan_id FK
+        varchar status "ACTIVE | PAST_DUE | CANCELED | EXPIRED"
+        timestamptz current_period_start
+        timestamptz current_period_end
+        timestamptz canceled_at
+        timestamptz created_at
+    }
+
+    usage_metrics {
+        uuid id PK
+        uuid store_id FK
+        varchar metric_key "PRODUCTS_COUNT | STORAGE_USED_BYTES | MONTHLY_ORDERS"
+        bigint current_value
+        varchar period_key "LIFETIME | 2026-12"
+        timestamptz updated_at
+    }
+
+    %% ==========================================
+    %% 3. MULTI-TENANT STORES & RBAC
+    %% ==========================================
+    stores {
+        uuid id PK
+        uuid owner_id FK
+        varchar name
+        varchar slug UK
+        varchar subdomain UK
+        varchar custom_domain UK
+        text description
+        varchar logo_url
+        varchar banner_url
+        varchar status "DRAFT | ACTIVE | SUSPENDED"
+        varchar currency "BDT | USD"
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at
+    }
+
+    store_members {
+        uuid id PK
+        uuid store_id FK
+        uuid user_id FK
+        varchar role "OWNER | MANAGER | STAFF"
+        jsonb permissions
+        boolean is_active
+        timestamptz created_at
+    }
+
+    store_settings {
+        uuid id PK
+        uuid store_id FK "UK"
+        varchar support_email
+        varchar support_phone
+        jsonb theme_config
+        jsonb social_links
+        boolean guest_checkout_enabled
+        timestamptz updated_at
+    }
+
+    %% ==========================================
+    %% 4. CATALOG & INVENTORY (TENANT-SCOPED)
+    %% ==========================================
+    categories {
+        uuid id PK
+        uuid store_id FK
+        uuid parent_id FK "Self-referencing"
+        varchar name
+        varchar slug "UK per store"
+        text description
+        varchar image_url
+        int sort_order
+        boolean is_active
+        timestamptz created_at
+    }
+
+    products {
+        uuid id PK
+        uuid store_id FK
+        uuid category_id FK
+        varchar title
+        varchar slug "UK per store"
+        text description
+        varchar status "DRAFT | ACTIVE | ARCHIVED"
+        boolean is_featured
+        jsonb attributes_schema "e.g. Color, Size"
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at
+    }
+
+    product_variants {
+        uuid id PK
+        uuid store_id FK
+        uuid product_id FK
+        varchar sku "UK per store"
+        varchar title "e.g. Red / XL or Default"
+        jsonb option_values "e.g. {color: Red, size: XL}"
+        numeric price
+        numeric compare_at_price
+        numeric cost_price
+        boolean is_default
+        boolean is_active
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    product_images {
+        uuid id PK
+        uuid store_id FK
+        uuid product_id FK
+        uuid variant_id FK "Nullable"
+        varchar image_url
+        varchar storage_key
+        bigint file_size_bytes
+        int sort_order
+        boolean is_primary
+        timestamptz created_at
+    }
+
+    inventory_items {
+        uuid id PK
+        uuid store_id FK
+        uuid variant_id FK "UK"
+        int on_hand_quantity
+        int reserved_quantity
+        int low_stock_threshold
+        boolean track_inventory
+        boolean allow_backorder
+        timestamptz updated_at
+    }
+
+    inventory_movements {
+        uuid id PK
+        uuid store_id FK
+        uuid inventory_item_id FK
+        uuid actor_user_id FK "Nullable"
+        varchar movement_type "RESTOCK | ORDER_RESERVE | ORDER_COMMIT | ORDER_RELEASE | ADJUSTMENT"
+        int quantity_delta
+        varchar reference_type "ORDER | MANUAL"
+        uuid reference_id
+        text note
+        timestamptz created_at
+    }
+
+    %% ==========================================
+    %% 5. CUSTOMERS & CARTS (TENANT-SCOPED)
+    %% ==========================================
+    customers {
+        uuid id PK
+        uuid store_id FK
+        uuid user_id FK "Nullable"
+        varchar full_name
+        varchar email "UK per store (partial)"
+        varchar phone "UK per store"
+        text notes
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    customer_addresses {
+        uuid id PK
+        uuid store_id FK
+        uuid customer_id FK
+        varchar label "Home | Office"
+        varchar recipient_name
+        varchar phone
+        varchar address_line_1
+        varchar address_line_2
+        varchar city
+        varchar district
+        varchar postal_code
+        varchar country
+        boolean is_default
+    }
+
+    carts {
+        uuid id PK
+        uuid store_id FK
+        uuid customer_id FK "Nullable"
+        varchar session_token "UK per store"
+        varchar status "ACTIVE | CONVERTED | ABANDONED"
+        timestamptz expires_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    cart_items {
+        uuid id PK
+        uuid store_id FK
+        uuid cart_id FK
+        uuid variant_id FK
+        int quantity
+        numeric unit_price_snapshot
+        timestamptz created_at
+    }
+
+    %% ==========================================
+    %% 6. SHIPPING, ORDERS & PAYMENTS (TENANT-SCOPED)
+    %% ==========================================
+    shipping_zones {
+        uuid id PK
+        uuid store_id FK
+        varchar name "Inside Dhaka | Outside Dhaka"
+        jsonb regions
+        boolean is_active
+    }
+
+    shipping_methods {
+        uuid id PK
+        uuid store_id FK
+        uuid zone_id FK
+        varchar name "Standard Delivery | Express"
+        numeric flat_rate
+        varchar estimated_days
+        boolean is_active
+    }
+
+    orders {
+        uuid id PK
+        uuid store_id FK
+        uuid customer_id FK
+        varchar order_number "UK per store e.g. ORD-1001"
+        varchar order_status "PENDING | CONFIRMED | PROCESSING | SHIPPED | DELIVERED | CANCELED | RETURNED"
+        varchar payment_status "UNPAID | PARTIALLY_PAID | PAID | REFUNDED"
+        numeric subtotal_amount
+        numeric shipping_amount
+        numeric discount_amount
+        numeric total_amount
+        jsonb shipping_address_snapshot
+        jsonb billing_address_snapshot
+        text customer_note
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    order_items {
+        uuid id PK
+        uuid store_id FK
+        uuid order_id FK
+        uuid variant_id FK "ON DELETE RESTRICT/SET NULL"
+        varchar product_title_snapshot
+        varchar variant_title_snapshot
+        varchar sku_snapshot
+        int quantity
+        numeric unit_price
+        numeric total_price
+    }
+
+    order_status_history {
+        uuid id PK
+        uuid store_id FK
+        uuid order_id FK
+        uuid changed_by_user_id FK "Nullable"
+        varchar old_status
+        varchar new_status
+        text reason
+        timestamptz created_at
+    }
+
+    payment_methods {
+        uuid id PK
+        uuid store_id FK
+        varchar provider_code "COD | BKASH | NAGAD | SSLCOMMERZ | STRIPE"
+        varchar display_name
+        boolean is_enabled
+        jsonb config_encrypted "Gateway keys for future"
+    }
+
+    payment_transactions {
+        uuid id PK
+        uuid store_id FK
+        uuid order_id FK
+        uuid payment_method_id FK
+        uuid confirmed_by_user_id FK "For COD collection confirmation"
+        varchar provider_code
+        varchar transaction_ref "Gateway TxID or COD Receipt"
+        numeric amount
+        varchar status "PENDING | COLLECTED | COMPLETED | FAILED | REFUNDED"
+        jsonb gateway_payload
+        timestamptz paid_at
+        timestamptz created_at
+    }
+
+    shipments {
+        uuid id PK
+        uuid store_id FK
+        uuid order_id FK
+        uuid shipping_method_id FK
+        varchar courier_name "Pathao | Steadfast | RedX"
+        varchar tracking_number
+        varchar status "READY | PICKED_UP | IN_TRANSIT | DELIVERED | FAILED"
+        timestamptz shipped_at
+        timestamptz delivered_at
+        timestamptz created_at
+    }
+
+    %% ==========================================
+    %% 7. NOTIFICATIONS & AUDIT LOGS
+    %% ==========================================
+    notifications {
+        uuid id PK
+        uuid store_id FK "Nullable for platform alerts"
+        uuid user_id FK "Nullable"
+        uuid customer_id FK "Nullable"
+        varchar channel "IN_APP | EMAIL | SMS"
+        varchar event_type "ORDER_PLACED | LOW_STOCK | ORDER_SHIPPED"
+        varchar title
+        text body
+        jsonb metadata
+        boolean is_read
+        timestamptz created_at
+    }
+
+    audit_logs {
+        uuid id PK
+        uuid store_id FK "Nullable for platform actions"
+        uuid actor_user_id FK
+        varchar action "STORE_SUSPENDED | ORDER_STATUS_CHANGED | STOCK_ADJUSTED"
+        varchar entity_type
+        uuid entity_id
+        jsonb old_values
+        jsonb new_values
+        varchar ip_address
+        timestamptz created_at
+    }
+
+    %% ==========================================
+    %% RELATIONSHIPS
+    %% ==========================================
+    users ||--o{ user_sessions : "has"
+    users ||--o{ verification_tokens : "has"
+    users ||--o{ stores : "owns"
+    users ||--o{ store_members : "belongs_to_team"
+    users ||--o{ customers : "optional_global_link"
+    users ||--o{ audit_logs : "performs"
+
+    plans ||--o{ plan_features : "defines_limits"
+    plans ||--o{ store_subscriptions : "subscribed_in"
+
+    stores ||--|| store_settings : "has_config"
+    stores ||--o{ store_members : "has_staff"
+    stores ||--o{ store_subscriptions : "has_plan"
+    stores ||--o{ usage_metrics : "tracks_usage"
+    stores ||--o{ categories : "organizes"
+    stores ||--o{ products : "sells"
+    stores ||--o{ product_variants : "isolates"
+    stores ||--o{ inventory_items : "tracks"
+    stores ||--o{ customers : "manages"
+    stores ||--o{ carts : "hosts"
+    stores ||--o{ shipping_zones : "defines"
+    stores ||--o{ orders : "receives"
+    stores ||--o{ payment_methods : "configures"
+    stores ||--o{ notifications : "sends"
+    stores ||--o{ audit_logs : "records"
+
+    categories ||--o{ categories : "parent_child"
+    categories ||--o{ products : "categorizes"
+
+    products ||--o{ product_variants : "has_variants"
+    products ||--o{ product_images : "has_gallery"
+    product_variants ||--o{ product_images : "variant_specific_img"
+    product_variants ||--|| inventory_items : "has_stock"
+    inventory_items ||--o{ inventory_movements : "logs_changes"
+
+    customers ||--o{ customer_addresses : "saves"
+    customers ||--o{ carts : "owns"
+    customers ||--o{ orders : "places"
+
+    carts ||--o{ cart_items : "contains"
+    product_variants ||--o{ cart_items : "added_to"
+
+    shipping_zones ||--o{ shipping_methods : "offers"
+    shipping_methods ||--o{ shipments : "used_in"
+
+    orders ||--o{ order_items : "contains"
+    product_variants ||--o{ order_items : "ordered_as"
+    orders ||--o{ order_status_history : "tracks_lifecycle"
+    orders ||--o{ payment_transactions : "settled_via"
+    payment_methods ||--o{ payment_transactions : "processes"
+    orders ||--o{ shipments : "fulfilled_by"
