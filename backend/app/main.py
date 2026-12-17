@@ -3,12 +3,13 @@ from fastapi import FastAPI, Request
 
 from app.db.session import engine
 from app.db.base import Base
-from app.modules.auth.routes import auth_router
 
+from app.modules.auth.routes import auth_router
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 app.include_router(auth_router,tags=['Auth'],prefix='/auth')
+
 
 
 

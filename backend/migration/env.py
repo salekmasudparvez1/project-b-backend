@@ -2,19 +2,18 @@ from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
-from app.core.config import settings
 from app.db.base import Base
+from app.core.config import settings
 from alembic import context
-
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
-if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
-
+if config.config_file_name is not None:
+    fileConfig(config.config_file_name)
 
 # add your model's MetaData object here
 # for 'autogenerate' support
@@ -26,8 +25,9 @@ target_metadata = Base.metadata
 # can be acquired:
 # my_important_option = config.get_main_option("my_important_option")
 # ... etc.
-db_url = str(settings.POSTGRESQL_URL).replace("%","%%")
-config.set_main_option("DB_URL", db_url)
+sqlalchemy_url = str(settings.POSTGRESQL_URL).replace('%', '%%')
+config.set_main_option("sqlalchemy_url", sqlalchemy_url)
+
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
 
@@ -40,7 +40,7 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = config.get_main_option(db_url)
+    url = config.get_main_option(sqlalchemy_url)
     context.configure(
         url=url,
         target_metadata=target_metadata,

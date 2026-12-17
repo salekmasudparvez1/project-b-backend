@@ -1,4 +1,5 @@
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
+from fastapi import Depends
 from pydantic import PostgresDsn, SecretStr, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -6,7 +7,7 @@ from functools import lru_cache
 
 
 class Settings(BaseSettings):
-    ENVIRONMENT: Literal["development", "production"] = "development"
+    ENVIRONMENT: Literal["development","staging", "production"] = "development"
     DEBUG: bool = False
     APP_NAME: str = "e-commerce-server"
     APP_V1_PREFIX: str = "/api/v1"
@@ -37,3 +38,4 @@ def get_settings() -> Settings:
 
 
 settings = get_settings()
+settings_dependency = Annotated[Settings, Depends(get_settings)]

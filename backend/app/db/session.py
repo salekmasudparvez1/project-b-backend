@@ -6,14 +6,12 @@ from jose import JWTError, jwt
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.core.config import Settings, get_settings
+from app.core.config import settings_dependency,settings;
 
-settings = get_settings()
 
-engine = create_engine(
-    str(settings.POSTGRESQL_URL),
-    pool_pre_ping=True,
-)
+
+connect_args = {"check_same_thread": False}
+engine = create_engine(str(settings.POSTGRESQL_URL), connect_args=connect_args)
 
 OAuth2Bearer = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
@@ -34,12 +32,12 @@ def get_session():
 
 def get_current_user(
     token: Annotated[str, Depends(OAuth2Bearer)],
-    settings: Annotated[Settings, Depends(get_settings)],
+    env: settings_dependency,
 ):
     try:
         payload = jwt.decode(
             token,
-            settings.JWT_SECRET_KEY.get_secret_value(),
+            env.JWT_SECRET_KEY.get_secret_value(),
             algorithms=["HS256"],
         )
         user_id: str | None = payload.get("sub")
