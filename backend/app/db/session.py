@@ -10,8 +10,13 @@ from app.core.config import settings_dependency,settings;
 
 
 
-connect_args = {"check_same_thread": False}
-engine = create_engine(str(settings.POSTGRESQL_URL), connect_args=connect_args)
+database_url = str(settings.POSTGRESQL_URL)
+connect_args = (
+    {"check_same_thread": False}
+    if database_url.startswith("sqlite")
+    else {}
+)
+engine = create_engine(database_url, connect_args=connect_args)
 
 OAuth2Bearer = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
