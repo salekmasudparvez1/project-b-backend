@@ -13,8 +13,14 @@ class Settings(BaseSettings):
     APP_V1_PREFIX: str = "/api/v1"
     CORS_ORIGINS: list[str] = []
 
-    POSTGRESQL_URL: PostgresDsn
-    JWT_SECRET_KEY: SecretStr
+    POSTGRESQL_URL : PostgresDsn
+    JWT_ACCESS_TOKEN_SECRET : SecretStr
+    JWT_REFRESH_TOKEN_SECRET : SecretStr
+    JWT_ACCESS_TOKEN_ALGO :SecretStr
+    ACCESS_TOKEN_EXPIRE_MINUTES : SecretStr
+    REFRESH_TOKEN_EXPIRE_MINUTES : SecretStr
+    REFRESH_COOKIE_NAME : SecretStr
+    ACCESS_COOKIE_NAME : SecretStr
 
     model_config = SettingsConfigDict(
         env_file=".env",

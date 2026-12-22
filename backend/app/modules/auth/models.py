@@ -45,6 +45,12 @@ class Users(Base):
         String(255),
         nullable=True,
     )
+    username: Mapped[str | None] = mapped_column(
+        String(255),
+        unique=True,
+        nullable=True,
+        index=True,
+    )
 
     phone: Mapped[str | None] = mapped_column(
         String(20),
