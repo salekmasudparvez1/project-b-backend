@@ -5,7 +5,7 @@ from typing import Annotated, cast
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from app.core.config import settings
 from app.modules.auth import models
-from app.db.deps import db_dependency
+from app.db.deps import db_dependency, user_dependency
 from app.modules.auth.services import authenticate_user, create_user
 from app.modules.auth.shcema import UserCreateSchema, UserLoginSchema
 from app.modules.auth.utils import  create_refresh_token
@@ -14,7 +14,13 @@ auth_router = APIRouter()
 
 
 @auth_router.get('/')
-def get_all_user(db:db_dependency):
+def get_all_user(db:db_dependency,user:user_dependency):
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return db.query(models.Users).all()
 
 @auth_router.post('/login')
