@@ -11,7 +11,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
@@ -61,6 +61,7 @@ class Users(Base):
     global_role: Mapped[str] = mapped_column(
         Enum(
             "PLATFORM_ADMIN",
+            "SUPER_ADMIN",
             "USER",
             name="global_role_enum",
         ),
@@ -101,6 +102,11 @@ class Users(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
+    )
+    user_sessions: Mapped[list["UserSessions"]] = relationship(
+        "UserSessions",
+        back_populates="user",
+        cascade="all, delete-orphan",
     )
 
 
@@ -153,6 +159,10 @@ class UserSessions(Base):
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
+    )
+    user: Mapped["Users"] = relationship(
+    "Users",
+    back_populates="user_sessions"
     )
 
 

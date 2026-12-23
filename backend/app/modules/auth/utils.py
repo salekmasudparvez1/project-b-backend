@@ -33,39 +33,39 @@ def hash_password(password:str)->str:
             detail="Internal server error"
         )
     return hashed_password
-def create_access_token (user_id: int,role:str ,) -> str:
+def create_access_token(user_id: UUID, role: str) -> str:
     payload: dict[str, Any] = {
-        "sub" :user_id,
-        "role" :role,
-        "type" : "access",
-        "iat" : datetime.now(timezone.utc),
-        "exp" : datetime.now(timezone.utc) + timedelta(minutes=int(settings.ACCESS_TOKEN_EXPIRE_MINUTES.get_secret_value()))
-        
+        "sub": str(user_id),
+        "role": role,
+        "type": "access",
+        "iat": datetime.now(timezone.utc),
+        "exp": datetime.now(timezone.utc) 
+        + timedelta(
+            minutes=int(settings.ACCESS_TOKEN_EXPIRE_MINUTES.get_secret_value())
+        ),
     }
-    access_token = jwt.encode(
-        payload, 
-        settings.JWT_ACCESS_TOKEN_SECRET.get_secret_value(), 
-        algorithm=settings.JWT_ACCESS_TOKEN_ALGO.get_secret_value()
-        )
-    return access_token
+    return jwt.encode(
+        payload,
+        settings.JWT_ACCESS_TOKEN_SECRET.get_secret_value(),
+        algorithm=settings.JWT_ACCESS_TOKEN_ALGO.get_secret_value(),
+    )
+
+
 def create_refresh_token(user_id: UUID, role: str) -> str:
     payload: dict[str, Any] = {
-        "sub": user_id,
+        "sub": str(user_id),
         "role": role,
         "type": "refresh",
         "iat": datetime.now(timezone.utc),
-        "exp": datetime.now(timezone.utc) + timedelta(minutes=int(settings.REFRESH_TOKEN_EXPIRE_MINUTES.get_secret_value()))
+        "exp": datetime.now(timezone.utc)
+        + timedelta(
+            minutes=int(settings.REFRESH_TOKEN_EXPIRE_MINUTES.get_secret_value())
+        ),
     }
-    refresh_token = jwt.encode(
-        payload, 
-        settings.JWT_REFRESH_TOKEN_SECRET.get_secret_value(), 
-        algorithm=settings.JWT_ACCESS_TOKEN_ALGO.get_secret_value()
-        )
-    return refresh_token
-
-
-
-
-
+    return jwt.encode(
+        payload,
+        settings.JWT_REFRESH_TOKEN_SECRET.get_secret_value(),
+        algorithm=settings.JWT_ACCESS_TOKEN_ALGO.get_secret_value(),
+    )
 
 
